@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Limpiafotos</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:#0e0f13;color:#eee;font-family:system-ui,sans-serif;overflow:hidden}
+  #start{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+  #start h1{margin:0;font-size:2rem}
+  #start p{margin:0;color:#aaa;max-width:420px;line-height:1.4}
+  button{font:inherit;border:0;border-radius:12px;padding:14px 22px;background:#3b82f6;color:#fff;cursor:pointer}
+  button.sec{background:#2a2d36}
+  button:disabled{opacity:.4}
+  #app{display:none;height:100%;flex-direction:column}
+  #bar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-size:.9rem;color:#aaa}
+  #stage{flex:1;position:relative;overflow:hidden;touch-action:none}
+  #card{position:absolute;inset:12px;display:flex;align-items:center;justify-content:center;will-change:transform;user-select:none}
+  #card img{max-width:100%;max-height:100%;border-radius:14px;object-fit:contain;pointer-events:none;box-shadow:0 8px 30px #0008}
+  .tag{position:absolute;top:30px;font-size:2rem;font-weight:800;padding:6px 16px;border:4px solid;border-radius:12px;opacity:0;pointer-events:none}
+  #tkeep{left:30px;color:#22c55e;transform:rotate(-12deg)}
+  #tdel{right:30px;color:#ef4444;transform:rotate(12deg)}
+  #name{text-align:center;font-size:.8rem;color:#777;padding:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #btns{display:flex;justify-content:center;gap:14px;padding:12px 12px calc(14px + env(safe-area-inset-bottom))}
+  #btns button{flex:1;max-width:160px;font-size:1.1rem}
+  #bdel{background:#ef4444}#bkeep{background:#22c55e}
+  #end{display:none;height:100%;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+  #end h2{margin:0}
+</style>
+</head>
+<body>
+
+<div id="start">
+  <h1>🧹 Limpiafotos</h1>
+  <p>Elegí una carpeta con fotos. <b>Deslizá a la derecha para quedarte</b> con la foto y <b>a la izquierda para borrarla</b> (también funcionan las flechas ← → del teclado).</p>
+  <p>Todo pasa en tu dispositivo: nada se sube a ningún lado. Las fotos marcadas para borrar recién se eliminan cuando vos confirmás al final.</p>
+  <button id="pick">📁 Elegir carpeta</button>
+  <button id="pickfiles" class="sec">🖼️ Elegir fotos (sin poder borrar)</button>
+  <input id="files" type="file" accept="image/*" multiple hidden>
+  <p id="warn" style="color:#f59e0b;font-size:.85rem"></p>
+</div>
+
+<div id="app">
+  <div id="bar"><span id="count"></span><span id="stats"></span></div>
+  <div id="stage">
+    <div id="card"><img id="img" alt=""><div class="tag" id="tkeep">QUEDA</div><div class="tag" id="tdel">BORRAR</div></div>
+  </div>
+  <div id="name"></div>
+  <div id="btns">
+    <button id="bdel">✕ Borrar</button>
+    <button id="bundo" class="sec">↶</button>
+    <button id="bkeep">✓ Quedar</button>
+  </div>
+</div>
+
+<div id="end">
+  <h2 id="endtitle"></h2>
+  <p id="endtext" style="color:#aaa"></p>
+  <button id="confirm" style="background:#ef4444"></button>
+  <button id="review" class="sec">↶ Volver a revisar</button>
+  <button id="restart" class="sec">Elegir otra carpeta</button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const EXT = /\.(jpe?g|png|gif|webp|avif|bmp|heic|heif)$/i;
+let items = [];      // {name, file(File), handle?, dir?}
+let idx = 0;
+let decisions = [];  // 'keep' | 'del' por índice
+let canDelete = false;
+let currentURL = null;
+
+if (!window.showDirectoryPicker) {
+  $('pick').disabled = true;
+  $('warn').textContent = 'Este navegador no permite borrar archivos desde una web (pasa en Safari/iOS y Chrome de Android). Para borrar de verdad abrilo en Chrome o Edge de compu. Igual podés elegir fotos y ver cuáles marcaste.';
+}
+
+$('pick').onclick = async () => {
+  try {
+    const dir = await window.showDirectoryPicker({ mode: 'readwrite' });
+    const list = [];
+    for await (const [name, h] of dir.entries()) {
+      if (h.kind === 'file' && EXT.test(name)) list.push({ name, handle: h, dir });
+    }
+    if (!list.length) return alert('No encontré fotos en esa carpeta.');
+    list.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    for (const it of list) it.file = null; // se carga perezosamente
+    canDelete = true;
+    begin(list);
+  } catch (e) { if (e.name !== 'AbortError') alert('No pude abrir la carpeta: ' + e.message); }
+};
+
+$('pickfiles').onclick = () => $('files').click();
+$('files').onchange = e => {
+  const list = [...e.target.files].map(f => ({ name: f.name, file: f }));
+  if (!list.length) return;
+  canDelete = false;
+  begin(list);
+};
+
+function begin(list) {
+  items = list; idx = 0; decisions = new Array(list.length).fill(null);
+  $('start').style.display = 'none'; $('end').style.display = 'none';
+  $('app').style.display = 'flex';
+  show();
+}
+
+async function getFile(it) { return it.file || (it.file = await it.handle.getFile()); }
+
+async function show() {
+  if (idx >= items.length) return finish();
+  const it = items[idx];
+  $('count').textContent = `${idx + 1} / ${items.length}`;
+  $('stats').textContent = `🗑️ ${decisions.filter(d => d === 'del').length} para borrar`;
+  $('name').textContent = it.name;
+  const f = await getFile(it);
+  if (currentURL) URL.revokeObjectURL(currentURL);
+  currentURL = URL.createObjectURL(f);
+  $('img').src = currentURL;
+  resetCard();
+  // precarga la siguiente
+  if (items[idx + 1] && canDelete) getFile(items[idx + 1]).catch(() => {});
+}
+
+const card = $('card');
+function resetCard() {
+  card.style.transition = 'none'; card.style.transform = ''; card.style.opacity = 1;
+  $('tkeep').style.opacity = 0; $('tdel').style.opacity = 0;
+}
+
+function decide(dir) { // dir: 1 = derecha (quedar), -1 = izquierda (borrar)
+  if (idx >= items.length) return;
+  decisions[idx] = dir > 0 ? 'keep' : 'del';
+  card.style.transition = 'transform .25s ease-out, opacity .25s';
+  card.style.transform = `translateX(${dir * innerWidth * 1.2}px) rotate(${dir * 25}deg)`;
+  card.style.opacity = 0;
+  setTimeout(() => { idx++; show(); }, 220);
+}
+function undo() {
+  if (idx === 0) return;
+  idx--; decisions[idx] = null; show();
+}
+
+// gestos
+let sx = 0, dx = 0, drag = false;
+const stage = $('stage');
+stage.addEventListener('pointerdown', e => { drag = true; sx = e.clientX; dx = 0; card.style.transition = 'none'; stage.setPointerCapture(e.pointerId); });
+stage.addEventListener('pointermove', e => {
+  if (!drag) return;
+  dx = e.clientX - sx;
+  card.style.transform = `translateX(${dx}px) rotate(${dx / 20}deg)`;
+  const p = Math.min(Math.abs(dx) / 120, 1);
+  $('tkeep').style.opacity = dx > 0 ? p : 0;
+  $('tdel').style.opacity = dx < 0 ? p : 0;
+});
+const endDrag = () => {
+  if (!drag) return; drag = false;
+  if (Math.abs(dx) > 110) decide(dx > 0 ? 1 : -1);
+  else { card.style.transition = 'transform .2s'; card.style.transform = ''; $('tkeep').style.opacity = 0; $('tdel').style.opacity = 0; }
+};
+stage.addEventListener('pointerup', endDrag);
+stage.addEventListener('pointercancel', endDrag);
+
+$('bkeep').onclick = () => decide(1);
+$('bdel').onclick = () => decide(-1);
+$('bundo').onclick = undo;
+addEventListener('keydown', e => {
+  if ($('app').style.display !== 'flex') return;
+  if (e.key === 'ArrowRight') decide(1);
+  else if (e.key === 'ArrowLeft') decide(-1);
+  else if (e.key === 'ArrowUp' || e.key === 'Backspace' || e.key === 'z') undo();
+});
+
+function finish() {
+  $('app').style.display = 'none'; $('end').style.display = 'flex';
+  const del = items.filter((_, i) => decisions[i] === 'del');
+  $('endtitle').textContent = '¡Listo! 🎉';
+  $('endtext').textContent = `Te quedás con ${items.length - del.length} fotos y marcaste ${del.length} para borrar.`;
+  const c = $('confirm');
+  c.style.display = del.length ? '' : 'none';
+  if (canDelete) { c.textContent = `🗑️ Borrar ${del.length} fotos definitivamente`; c.onclick = () => doDelete(del); }
+  else {
+    c.textContent = '📋 Copiar lista de nombres a borrar';
+    c.onclick = async () => { await navigator.clipboard.writeText(del.map(d => d.name).join('\n')); c.textContent = '✔ Copiado'; };
+  }
+}
+
+async function doDelete(del) {
+  if (!confirm(`Se van a borrar ${del.length} fotos de la carpeta. No se pueden recuperar desde acá. ¿Seguro?`)) return;
+  let ok = 0, fail = 0;
+  for (const it of del) {
+    try { await it.dir.removeEntry(it.name); ok++; } catch { fail++; }
+  }
+  $('endtitle').textContent = 'Borrado ✔';
+  $('endtext').textContent = `${ok} fotos borradas` + (fail ? `, ${fail} no se pudieron borrar.` : '.');
+  $('confirm').style.display = 'none'; $('review').style.display = 'none';
+}
+
+$('review').onclick = () => { idx = Math.max(0, items.length - 1); decisions[idx] = null; $('end').style.display = 'none'; $('app').style.display = 'flex'; show(); };
+$('restart').onclick = () => { $('end').style.display = 'none'; $('review').style.display = ''; $('start').style.display = 'flex'; };
+</script>
+</body>
+</html>
