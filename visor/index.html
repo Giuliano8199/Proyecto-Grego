@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14161a">
+<title>Visor 3D de propiedades</title>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+<style>
+  :root { --acc:#e8a33d; --bg:#14161a; --panel:rgba(20,22,26,.78); --txt:#f2efe9; --mut:#a8a39a; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--txt);
+    font: 14px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overscroll-behavior:none; }
+  canvas#c { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; outline:none; }
+
+  .card { position:fixed; top:max(12px, env(safe-area-inset-top)); left:12px; padding:9px 13px; border-radius:12px;
+    background:var(--panel); backdrop-filter: blur(8px); pointer-events:none; max-width:70vw; }
+  .card b { display:block; font-size:15px; }
+  .card span { color:var(--mut); font-size:12px; }
+
+  #ui { position:fixed; left:0; right:0; bottom:0; padding:8px 10px max(10px, env(safe-area-inset-bottom));
+    display:flex; flex-direction:column; gap:8px; align-items:center; pointer-events:none; }
+  .row { display:flex; gap:6px; max-width:100%; overflow-x:auto; padding:2px; pointer-events:auto; scrollbar-width:none; }
+  .row::-webkit-scrollbar { display:none; }
+  .row.chips { font-size:12px; }
+  .bar { background:var(--panel); backdrop-filter: blur(8px); border-radius:14px; padding:6px; align-items:center; }
+  button { font:inherit; color:var(--txt); background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12);
+    border-radius:10px; padding:8px 12px; cursor:pointer; white-space:nowrap; flex:0 0 auto; touch-action:manipulation; }
+  button:hover { background:rgba(255,255,255,.16); }
+  button.on { background:var(--acc); color:#1b1408; border-color:var(--acc); font-weight:600; }
+  .chips button { padding:6px 11px; border-radius:999px; background:var(--panel); }
+  .bright { display:flex; align-items:center; gap:6px; color:var(--mut); font-size:12px; padding:0 8px; flex:0 0 auto; }
+  input[type=range] { width:90px; accent-color:var(--acc); }
+
+  #joy { position:fixed; left:max(18px, env(safe-area-inset-left)); bottom:calc(112px + env(safe-area-inset-bottom));
+    width:130px; height:130px; border-radius:50%; background:rgba(255,255,255,.10); border:2px solid rgba(255,255,255,.22);
+    touch-action:none; display:none; }
+  #joy i { position:absolute; left:50%; top:50%; width:54px; height:54px; margin:-27px 0 0 -27px; border-radius:50%;
+    background:rgba(255,255,255,.35); border:2px solid rgba(255,255,255,.55); pointer-events:none; }
+
+  .lbl { position:fixed; left:0; top:0; pointer-events:none; transform:translate(-50%,-50%); text-align:center;
+    background:rgba(20,22,26,.82); color:#fff; padding:3px 7px; border-radius:7px; font-size:11px; line-height:1.25; white-space:nowrap; display:none; }
+  .lbl b { display:block; font-size:12px; }
+  .lbl small { color:#cfc9bd; font-size:10.5px; }
+  .lbl.m { background:var(--acc); color:#1b1408; font-weight:700; font-size:13px; padding:4px 8px; }
+
+  #hint { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none;
+    transition:opacity .6s; }
+  #hint div { background:var(--panel); padding:14px 18px; border-radius:14px; text-align:center; max-width:80vw; }
+  #hint.hide { opacity:0; }
+  #msg { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:var(--bg); z-index:9; }
+  #cross { position:fixed; left:50%; top:50%; width:8px; height:8px; margin:-4px; border-radius:50%;
+    background:rgba(255,255,255,.7); border:1px solid rgba(0,0,0,.4); pointer-events:none; display:none; }
+  @media (max-width:560px) {
+    .bar { flex-wrap:wrap; justify-content:center; overflow:visible; }
+    .bar button { padding:7px 10px; font-size:13px; }
+    #joy { bottom:calc(150px + env(safe-area-inset-bottom)); }
+    .lbl { font-size:10px; padding:2px 5px; } .lbl b { font-size:11px; } .lbl small { font-size:9px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+<div class="card"><b id="titulo">Cargando…</b><span id="sub"></span></div>
+<div id="cross"></div>
+<div id="labels"></div>
+<div id="joy"><i></i></div>
+<div id="hint"><div id="hintTxt"></div></div>
+<div id="ui">
+  <div class="row chips" id="chips"></div>
+  <div class="row bar">
+    <button id="bWalk" class="on">🚶 Caminar</button>
+    <button id="bPlan">🗺️ Plano</button>
+    <button id="bMeasure">📏 Medir</button>
+    <button id="bLights">💡 Luces</button>
+    <label class="bright">☀️ <input id="bright" type="range" min="0.3" max="1.6" step="0.05" value="1" aria-label="Brillo"></label>
+  </div>
+</div>
+<div id="msg">Cargando propiedad…</div>
+<noscript>Este visor necesita JavaScript.</noscript>
+<script type="module" src="./visor.js"></script>
+</body>
+</html>

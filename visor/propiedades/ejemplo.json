@@ -1,0 +1,52 @@
+{
+  "nombre": "Departamento de ejemplo",
+  "direccion": "Propiedad ilustrativa · medidas aproximadas",
+  "altura": 2.6,
+  "colorPared": "#f1efe9",
+  "inicio": { "x": 1.0, "z": 4.6, "mirando": 90 },
+  "ambientes": [
+    { "id": "living",  "nombre": "Living",  "piso": "parquet",  "poly": [[0,0],[5.5,0],[5.5,4],[0,4]] },
+    { "id": "cocina",  "nombre": "Cocina",  "piso": "ceramica", "poly": [[5.5,0],[9,0],[9,4],[5.5,4]] },
+    { "id": "pasillo", "nombre": "Pasillo", "piso": "parquet",  "poly": [[0,4],[9,4],[9,5.2],[0,5.2]] },
+    { "id": "dorm1",   "nombre": "Dormitorio 1", "piso": "madera", "poly": [[0,5.2],[3.5,5.2],[3.5,8],[0,8]] },
+    { "id": "bano",    "nombre": "Baño",    "piso": "ceramica", "poly": [[3.5,5.2],[5.5,5.2],[5.5,8],[3.5,8]] },
+    { "id": "dorm2",   "nombre": "Dormitorio 2", "piso": "madera", "poly": [[5.5,5.2],[9,5.2],[9,8],[5.5,8]] }
+  ],
+  "paredes": [
+    { "a": [0,0], "b": [9,0], "aberturas": [
+      { "tipo": "ventana", "pos": 2.75, "ancho": 2.4, "alto": 1.4, "alfeizar": 0.9 },
+      { "tipo": "ventana", "pos": 7.25, "ancho": 1.2, "alto": 1.2, "alfeizar": 1.0 }
+    ] },
+    { "a": [9,0], "b": [9,8], "aberturas": [
+      { "tipo": "ventana", "pos": 6.6, "ancho": 1.6, "alto": 1.4, "alfeizar": 0.9 }
+    ] },
+    { "a": [9,8], "b": [0,8], "aberturas": [
+      { "tipo": "ventana", "pos": 1.75, "ancho": 1.6, "alto": 1.4, "alfeizar": 0.9 },
+      { "tipo": "ventana", "pos": 4.5,  "ancho": 0.6, "alto": 0.5, "alfeizar": 1.6 },
+      { "tipo": "ventana", "pos": 7.25, "ancho": 1.6, "alto": 1.4, "alfeizar": 0.9 }
+    ] },
+    { "a": [0,8], "b": [0,0], "aberturas": [
+      { "tipo": "puerta", "pos": 3.4, "ancho": 1.0, "alto": 2.1, "hoja": true },
+      { "tipo": "ventana", "pos": 1.4, "ancho": 1.6, "alto": 1.4, "alfeizar": 0.9 },
+      { "tipo": "ventana", "pos": 6.0, "ancho": 1.6, "alto": 1.4, "alfeizar": 0.9 }
+    ] },
+
+    { "a": [0,4], "b": [5.5,4], "aberturas": [
+      { "tipo": "arco", "pos": 2.75, "ancho": 1.8, "alto": 2.3 }
+    ] },
+    { "a": [5.5,4], "b": [9,4], "aberturas": [
+      { "tipo": "puerta", "pos": 1.75, "ancho": 0.9, "alto": 2.05 }
+    ] },
+    { "a": [5.5,0], "b": [5.5,4], "color": "#9b2335", "aberturas": [
+      { "tipo": "arco", "pos": 2.0, "ancho": 2.2, "alto": 2.3 }
+    ] },
+
+    { "a": [0,5.2], "b": [9,5.2], "aberturas": [
+      { "tipo": "puerta", "pos": 1.4, "ancho": 0.9, "alto": 2.05 },
+      { "tipo": "puerta", "pos": 4.4, "ancho": 0.8, "alto": 2.05 },
+      { "tipo": "puerta", "pos": 6.95, "ancho": 0.9, "alto": 2.05 }
+    ] },
+    { "a": [3.5,5.2], "b": [3.5,8], "aberturas": [] },
+    { "a": [5.5,5.2], "b": [5.5,8], "aberturas": [] }
+  ]
+}
