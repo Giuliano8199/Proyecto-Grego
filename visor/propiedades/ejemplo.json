@@ -1,6 +1,10 @@
 {
   "nombre": "Departamento de ejemplo",
   "direccion": "Propiedad ilustrativa · medidas aproximadas",
+  "ubicacion": { "lat": -34.5795, "lng": -58.4250 },
+  "precio": "USD 185.000",
+  "descripcion": "Departamento de 3 ambientes, luminoso, con living-comedor, cocina integrada y dos dormitorios. Propiedad de ejemplo para mostrar el recorrido 3D.",
+  "whatsapp": "",
   "altura": 2.6,
   "colorPared": "#f1efe9",
   "inicio": { "x": 1.0, "z": 4.6, "mirando": 90 },
