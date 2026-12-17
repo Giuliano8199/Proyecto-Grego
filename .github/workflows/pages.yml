@@ -2,7 +2,7 @@ name: Publicar en GitHub Pages
 
 on:
   push:
-    branches: [main, claude/serene-shannon-3vdymk]
+    branches: [main, claude/serene-shannon-3vdymk, claude/intelligent-tesla-wnmnkg]
   workflow_dispatch:
 
 permissions:
